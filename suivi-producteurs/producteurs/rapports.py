@@ -478,13 +478,13 @@ def classeur_excel(r, genere_par="", sigle="CIAF/CE", organisation=""):
 
     # --- Bilan financier
     ws = wb.create_sheet("Bilan financier")
-    bandeau(ws, f"{sigle} · Suivi des producteurs — Bilan financier")
+    bandeau(ws, f"{sigle} · Bilan financier des producteurs (fiches) — la caisse du centre est dans sa feuille")
     entete(ws, 5, ["Rubrique", "Montant (F CFA)"])
     n = 6
-    ws.cell(n, 1, "1. Entrées d'argent (ventes)").font = gras
+    ws.cell(n, 1, "1. Ventes déclarées par les producteurs").font = gras
     ws.cell(n, 2, r["tot"]["ventes"]).number_format = nombre
     n += 1
-    ws.cell(n, 1, "2. Sorties d'argent (dépenses)").font = gras
+    ws.cell(n, 1, "2. Dépenses déclarées par les producteurs").font = gras
     ws.cell(n, 2, r["tot"]["depenses"]).number_format = nombre
     n += 1
     for cat, montant in r["depenses_par_categorie"]:
