@@ -191,4 +191,3 @@ table.paie tr.non-coche td:not(.coche) { opacity: 0.55; }
 .btn.installer { font-size: .9rem; padding: 7px 12px; border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 .btn.installer[hidden] { display: none; }
 #aide-installation[hidden] { display: none; }
-.titre-kpis { font-size: 1.05rem; margin: 18px 0 8px; }

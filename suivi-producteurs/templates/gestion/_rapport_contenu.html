@@ -1,18 +1,9 @@
 {% load l10n suivi %}
-{% if centre %}
-<h2 class="titre-kpis">Caisse du centre</h2>
-<div class="kpis">
-  <div class="kpi"><span class="label">Entrées d'argent du centre</span><span class="val pos">{{ centre.total_entrees|nombre }} <small>F CFA</small></span><span class="muted small">Ventes du centre, apports, remboursements de prêts…</span></div>
-  <div class="kpi"><span class="label">Sorties d'argent du centre</span><span class="val neg">{{ centre.total_sorties|nombre }} <small>F CFA</small></span><span class="muted small">Dépenses, salaires, paiements, prêts accordés…</span></div>
-  <div class="kpi"><span class="label">Solde de la caisse</span><span class="val {% if centre.solde_periode < 0 %}neg{% endif %}">{{ centre.solde_periode|nombre }} <small>F CFA</small></span><span class="muted small">Entrées − sorties · détail en bas du rapport</span></div>
-</div>
-<h2 class="titre-kpis">Producteurs (chiffres déclarés sur leurs fiches)</h2>
-{% endif %}
 <div class="kpis">
   <div class="kpi"><span class="label">Valeur des productions à la fin</span><span class="val">{{ tot.fin|default:0|nombre }} <small>F CFA</small></span>{% pastille tot.evo " F" %}<span class="muted small">Au début : {% if tot.a_debut %}{{ tot.debut|nombre }} F{% else %}—{% endif %}</span></div>
-  <div class="kpi"><span class="label">Dépenses des producteurs</span><span class="val">{{ tot.depenses|default:0|nombre }} <small>F CFA</small></span></div>
-  <div class="kpi"><span class="label">Ventes des producteurs</span><span class="val">{{ tot.ventes|default:0|nombre }} <small>F CFA</small></span></div>
-  <div class="kpi"><span class="label">Résultat net des producteurs</span><span class="val {% if tot.resultat < 0 %}neg{% endif %}">{{ tot.resultat|default:0|nombre }} <small>F CFA</small></span><span class="muted small">Ventes − dépenses saisies sur les fiches</span></div>
+  <div class="kpi"><span class="label">Dépenses</span><span class="val">{{ tot.depenses|default:0|nombre }} <small>F CFA</small></span></div>
+  <div class="kpi"><span class="label">Ventes</span><span class="val">{{ tot.ventes|default:0|nombre }} <small>F CFA</small></span></div>
+  <div class="kpi"><span class="label">Résultat net</span><span class="val {% if tot.resultat < 0 %}neg{% endif %}">{{ tot.resultat|default:0|nombre }} <small>F CFA</small></span><span class="muted small">Ventes − dépenses</span></div>
   <div class="kpi"><span class="label">Prêts en cours à la fin</span><span class="val">{{ tot.prets_en_cours|default:0|nombre }} <small>F CFA</small></span><span class="muted small">Accordés sur la période : {{ tot.prets_accordes|default:0|nombre }} F · remboursés : {{ tot.rembourses|default:0|nombre }} F</span></div>
   <div class="kpi"><span class="label">Fiches</span><span class="val">{{ tot.nb|default:0 }} <small>reçues</small></span><span class="muted small">{{ tot.validees|default:0 }} validée{{ tot.validees|pluralize }} · {{ nb_avec_fiche }} producteur{{ nb_avec_fiche|pluralize }} sur {{ nb_producteurs }}</span></div>
 </div>

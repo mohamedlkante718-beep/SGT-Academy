@@ -860,16 +860,3 @@ class InstallationTests(TestCase):
         self.assertEqual((m["id"], m["display"], m["start_url"]), ("/", "standalone", "/"))
         self.assertEqual({i["sizes"] for i in m["icons"]}, {"192x192", "512x512"})
         self.assertIn("installer.js", self.client.get(reverse("service_worker")).content.decode())
-
-
-class RapportCaisseEnHautTests(TestCase):
-    def test_caisse_du_centre_en_haut_du_rapport(self):
-        get_user_model().objects.create_user("chef", password="motdepasse", is_staff=True, is_superuser=True)
-        self.client.login(username="chef", password="motdepasse")
-        cat = CategorieCaisse.objects.get(nom="Alimentation / cuisine")
-        OperationCaisse.objects.create(date=date(2026, 11, 5), categorie=cat, libelle="Riz", montant=45_000)
-        r = self.client.get(reverse("rapport"), {"periode": "libre", "debut": "2026-11-01", "fin": "2026-11-30"})
-        html = r.content.decode()
-        self.assertIn("Sorties d&#x27;argent du centre", html.replace("'", "&#x27;"))
-        self.assertLess(html.index("Caisse du centre"), html.index("Dépenses des producteurs"))
-        self.assertEqual(r.context["centre"]["total_sorties"], 45_000)
