@@ -495,9 +495,9 @@ def classeur_excel(r, genere_par="", sigle="CIAF/CE", organisation=""):
     c = ws.cell(n, 2, "=B6-B7")  # B6 : ventes, B7 : dépenses
     c.font, c.number_format = gras, nombre
     n += 2
-    for lib, val in (("Prêts accordés sur la période", r["tot"]["prets_accordes"]),
-                     ("Remboursements reçus sur la période", r["tot"]["rembourses"]),
-                     ("Prêts en cours à la fin de la période", r["tot"]["prets_en_cours"]),
+    for lib, val in (("Prêts accordés sur la période", r["tot"].get("prets_accordes", 0)),
+                     ("Remboursements reçus sur la période", r["tot"].get("rembourses", 0)),
+                     ("Prêts en cours à la fin de la période", r["tot"].get("prets_en_cours", 0)),
                      ("Valeur totale des productions à la fin", r["tot"].get("fin", 0))):
         ws.cell(n, 1, lib)
         ws.cell(n, 2, val).number_format = nombre

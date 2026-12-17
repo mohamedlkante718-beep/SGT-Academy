@@ -860,3 +860,126 @@ class InstallationTests(TestCase):
         self.assertEqual((m["id"], m["display"], m["start_url"]), ("/", "standalone", "/"))
         self.assertEqual({i["sizes"] for i in m["icons"]}, {"192x192", "512x512"})
         self.assertIn("installer.js", self.client.get(reverse("service_worker")).content.decode())
+
+
+class DurcissementSecuriteTests(TestCase):
+    """Corrections de l'audit ZAP : CSP stricte, pas de CORS, cache, pièces protégées, paramètre retour,
+    contrôle des fichiers envoyés, règle de mot de passe de l'équipe."""
+
+    def setUp(self):
+        import tempfile
+        from django.test import override_settings
+        self.dossier = tempfile.mkdtemp()
+        self.reglage = override_settings(MEDIA_ROOT=self.dossier)
+        self.reglage.enable()
+        self.chef = get_user_model().objects.create_superuser("chef", password="secret-123")
+
+    def tearDown(self):
+        import shutil
+        self.reglage.disable()
+        shutil.rmtree(self.dossier, ignore_errors=True)
+
+    def test_csp_stricte_sans_unsafe_inline_ni_site_exterieur(self):
+        csp = self.client.get(reverse("connexion"))["Content-Security-Policy"]
+        self.assertIn("script-src 'self';", csp)
+        self.assertIn("style-src 'self';", csp)
+        self.assertNotIn("unsafe-inline", csp)
+        self.assertNotIn("https://", csp)
+
+    def test_csp_de_l_administration_tolere_seulement_les_styles(self):
+        from django.conf import settings
+        self.client.login(username="chef", password="secret-123")
+        csp = self.client.get("/" + settings.ADMIN_URL)["Content-Security-Policy"]
+        self.assertIn("style-src 'self' 'unsafe-inline'", csp)
+        self.assertIn("script-src 'self';", csp)
+
+    def test_csp_ancienne_politique_possible_en_secours(self):
+        from django.test import override_settings
+        with override_settings(CSP_STRICTE=False):
+            self.assertIn("unsafe-inline", self.client.get(reverse("connexion"))["Content-Security-Policy"])
+
+    def test_aucune_page_ne_contient_de_script_ni_de_style_ecrit_dans_la_page(self):
+        import re
+        from django.conf import settings
+        from django.template.loader import get_template
+        dossier = settings.BASE_DIR / "templates"
+        for f in dossier.rglob("*.html"):
+            texte = f.read_text()
+            self.assertIsNone(re.search(r"<script>|<style|\sstyle=\"|\son[a-z]+=\"", texte), f"{f} : code écrit dans la page")
+            self.assertNotIn("googleapis", texte, f)
+            get_template(str(f.relative_to(dossier)))
+
+    def test_pas_d_en_tete_cors(self):
+        r = self.client.get(reverse("connexion"), HTTP_ORIGIN="https://site-pirate.example")
+        self.assertFalse(r.has_header("Access-Control-Allow-Origin"))
+        self.assertEqual(r["X-Content-Type-Options"], "nosniff")
+        self.assertEqual(r["X-Frame-Options"], "DENY")
+
+    def test_pages_connectees_et_telechargements_jamais_en_cache(self):
+        self.client.login(username="chef", password="secret-123")
+        self.assertIn("no-store", self.client.get(reverse("tableau"))["Cache-Control"])
+        self.assertIn("no-store", self.client.get(reverse("rapport_excel"))["Cache-Control"])
+
+    def test_pieces_justificatives_reservees_a_l_equipe(self):
+        from django.core.files.base import ContentFile
+        op = OperationCaisse(date=date.today(), categorie=CategorieCaisse.objects.filter(sens="sortie").first(),
+                             libelle="Repas", montant=1000)
+        op.piece.save("recu.pdf", ContentFile(b"%PDF-1.4 test"), save=True)
+        url = op.piece.url
+        self.assertEqual(self.client.get(url).status_code, 302)  # pas connecté : page de connexion
+        compte("70000001")
+        self.client.login(username="70000001", password="1234")
+        self.assertEqual(self.client.get(url).status_code, 404)  # producteur : refusé
+        self.client.login(username="chef", password="secret-123")
+        r = self.client.get(url)
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("no-store", r["Cache-Control"])
+
+    def test_logo_reste_public(self):
+        from django.core.files.base import ContentFile
+        from .models import Parametres
+        p = Parametres()
+        p.logo.save("logo.png", ContentFile(b"\x89PNG\r\n\x1a\n0000"), save=True)
+        self.assertEqual(self.client.get(p.logo.url).status_code, 200)
+
+    def test_parametre_retour_n_accepte_que_semaines(self):
+        prod = creer_producteur("Awa", "70000002")
+        self.client.login(username=prod.telephone, password="1234")
+        r = self.client.get(reverse("saisie") + '?retour="><script>alert(1)</script>')
+        self.assertEqual(r.context["retour"], "")
+        self.assertNotContains(r, "alert(1)")
+        r = self.client.get(reverse("saisie") + "?retour=semaines")
+        self.assertEqual(r.context["retour"], "semaines")
+
+    def test_controle_du_contenu_des_fichiers(self):
+        from django.core.exceptions import ValidationError
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from .fichiers import verifier_fichier
+        ok = SimpleUploadedFile("recu.pdf", b"%PDF-1.7 contenu")
+        self.assertIs(verifier_fichier(ok, ["pdf"]), ok)
+        for faux in [SimpleUploadedFile("recu.pdf", b"<html><script>alert(1)</script>"),
+                     SimpleUploadedFile("photo.jpg", b"GIF89a"),
+                     SimpleUploadedFile("logo.svg", b"<svg onload=alert(1)></svg>"),
+                     SimpleUploadedFile("page.html", b"<html>"),
+                     SimpleUploadedFile("gros.png", b"\x89PNG\r\n\x1a\n" + b"0" * (5 * 1024 * 1024))]:
+            with self.assertRaises(ValidationError, msg=faux.name):
+                verifier_fichier(faux, ["pdf", "png", "jpg", "jpeg", "webp", "svg"])
+        self.assertTrue(verifier_fichier(SimpleUploadedFile("logo.svg", b"<svg><path d='M0 0'/></svg>"), ["svg"]))
+
+    def test_mot_de_passe_equipe_solide_mais_pin_des_producteurs_inchange(self):
+        from django.contrib.auth.password_validation import validate_password
+        from django.core.exceptions import ValidationError
+        with self.assertRaises(ValidationError):
+            validate_password("1234", self.chef)
+        with self.assertRaises(ValidationError):
+            validate_password("82051111999", self.chef)
+        validate_password("Ciaf-Bamako-2026", self.chef)
+        validate_password("1234", compte("70000003"))  # producteur : code PIN accepté
+
+    def test_sauvegarde_verifiee(self):
+        import tempfile
+        from .sauvegarde import faire_sauvegarde, verifier_sauvegarde
+        compte("70000004")
+        cible = faire_sauvegarde(tempfile.mkdtemp(), garder=2)
+        if cible is not None:  # base de test en mémoire : pas de fichier à copier
+            self.assertEqual(verifier_sauvegarde(cible), [])
