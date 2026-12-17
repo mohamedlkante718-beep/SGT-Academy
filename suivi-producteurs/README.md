@@ -74,7 +74,8 @@ Pour une mise à jour : envoyez le nouveau zip et relancez la même commande. La
    - **Source code** : `/home/gageetudes/SGT-Academy/suivi-producteurs`
    - **WSGI configuration file** : ouvrez-le, remplacez tout son contenu par celui de `pythonanywhere_wsgi.py`,
      et remplacez la clé secrète par une longue suite de caractères au hasard.
-   - **Static files** : URL `/static/` → dossier `/home/gageetudes/SGT-Academy/suivi-producteurs/staticfiles`
+   - **Static files** : **aucune ligne**. L'application sert elle-même `/static/`, avec les protections de sécurité
+     (si une ligne `/static/` existe, supprimez-la).
    - **Force HTTPS** : activé. C'est obligatoire pour installer l'application sur le téléphone.
    - Cliquez sur **Reload**.
 5. Ouvrez `https://suivi.gage-etudes.org/gestion/` et connectez-vous avec le compte administrateur.
@@ -154,6 +155,13 @@ feuille « Mois par mois » avec le détail par producteur.
   d'installation et dans le menu **Réglages** ; `/admin/` ne répond plus ;
 - l'administrateur est déconnecté après 8 heures sans activité ; le **journal des connexions** est dans Réglages ;
 - HTTPS obligatoire, cookies protégés, interdiction d'afficher le site dans un autre site, aucun script externe ;
+- politique de sécurité du contenu (CSP) **stricte** : aucun script ni style écrit dans les pages, aucune ressource
+  d'un autre site (les polices sont hébergées dans `static/fonts/`) ; pas d'en-tête CORS ;
+- les **pièces justificatives** de la caisse ne s'ouvrent que pour l'équipe connectée ; les fichiers envoyés sont
+  contrôlés (5 Mo au plus, vrai contenu PDF/PNG/JPEG/WebP) ;
+- mot de passe de l'équipe : 10 caractères au moins (les producteurs gardent leur code PIN) ;
+- la mise à jour s'arrête si la copie de sécurité échoue, et ne modifie jamais la structure de la base sans accord.
+  Détails, procédures de mise à jour, de retour en arrière et d'analyse ZAP : voir **`SECURITE.md`** ;
 - **copie de sécurité** : l'application en fait une par jour toute seule (à la première visite de la journée) dans
   `~/sauvegardes-suivi/`, et une à chaque mise à jour ; les 30 dernières sont gardées. Le menu **Sauvegarde**
   télécharge une copie toute fraîche sur l'ordinateur (à faire de temps en temps, sur une clé USB par exemple).
