@@ -40,22 +40,45 @@ echo "== 2/6 Clé secrète"
 chmod 600 .cle_secrete
 export DJANGO_DEBUG=0 DJANGO_ALLOWED_HOSTS="$DOMAINE" DJANGO_SECRET_KEY="$(cat .cle_secrete)"
 
-echo "== 3/6 Base de données (copie de sécurité d'abord)"
+echo "== 3/6 Fichiers de style, scripts et polices"
+# Fait avant la base : si le script s'arrête plus loin, le nouveau code a déjà tous ses fichiers.
+"$PY" manage.py collectstatic --noinput -v0
+
+echo "== 4/6 Base de données (copie de sécurité vérifiée d'abord)"
 # Adresse cachée de l'administration Django, choisie au hasard une seule fois.
 [ -f .adresse_admin ] || echo "admin-$("$PY" -c "import secrets; print(secrets.token_hex(4))")/" > .adresse_admin
 chmod 600 .adresse_admin
-"$PY" manage.py sauvegarder || echo "   (Copie de sécurité impossible cette fois-ci : l'installation continue.)"
-"$PY" manage.py migrate --noinput
+# Mise à jour : la copie de sécurité est OBLIGATOIRE et vérifiée. Si elle échoue, rien n'est changé.
+if [ -f db.sqlite3 ]; then
+    if ! "$PY" manage.py sauvegarder --verifier; then
+        echo "ARRÊT : la copie de sécurité n'a pas pu être faite ou vérifiée. Rien n'a été modifié."
+        echo "Le site continue de tourner avec l'ancienne version (ne cliquez pas sur Reload)."
+        exit 1
+    fi
+fi
+# La structure de la base n'est JAMAIS modifiée sans accord : si une mise à jour en avait besoin,
+# le script s'arrête ici. (Première installation : la base est créée normalement.)
+if [ ! -s db.sqlite3 ] || ! "$PY" manage.py shell -v0 -c "from django.db import connection; import sys; sys.exit(0 if 'django_migrations' in connection.introspection.table_names() else 1)"; then
+    "$PY" manage.py migrate --noinput
+elif "$PY" manage.py migrate --check >/dev/null 2>&1; then
+    echo "   Structure de la base : inchangée (aucune migration nécessaire)."
+elif [ "$AUTORISER_MIGRATION" = "1" ]; then
+    echo "   Migration autorisée (AUTORISER_MIGRATION=1) : modification de la structure de la base."
+    "$PY" manage.py migrate --noinput
+else
+    echo "ARRÊT : cette version demande de modifier la structure de la base de données :"
+    "$PY" manage.py showmigrations --plan | grep "\[ \]" || true
+    echo "Rien n'a été modifié. Demandez l'accord avant de relancer avec AUTORISER_MIGRATION=1."
+    echo "Le site continue de tourner avec l'ancienne version (ne cliquez pas sur Reload)."
+    exit 1
+fi
 
-echo "== 4/6 Fiches Excel d'octobre (seulement à la première installation)"
+echo "== 5/6 Fiches Excel d'octobre (seulement à la première installation)"
 if "$PY" manage.py shell -v0 -c "from producteurs.models import Producteur; import sys; sys.exit(0 if Producteur.objects.exists() else 1)"; then
     echo "   Déjà chargées : rien à faire (les producteurs renommés ou supprimés ne sont pas recréés)."
 else
     "$PY" manage.py charger_fiches_excel
 fi
-
-echo "== 5/6 Fichiers de style et images"
-"$PY" manage.py collectstatic --noinput -v0
 
 echo "== 6/6 Fichier de démarrage du site : $WSGI"
 if [ -f "$WSGI" ]; then
@@ -105,8 +128,9 @@ cat <<FIN
 
   • Virtualenv          : $VENV
   • Source code         : $DOSSIER
-  • Static files        : URL  /static/
-                          Directory  $DOSSIER/staticfiles
+  • Static files        : AUCUNE ligne /static/ (supprimez-la si elle existe) :
+                          l'application sert elle-même ces fichiers, avec les
+                          protections de sécurité.
 $CERTIFICAT  • Force HTTPS         : Enabled
 
  Copies de sécurité : l'application en fait une par jour toute seule

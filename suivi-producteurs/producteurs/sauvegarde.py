@@ -51,6 +51,50 @@ def faire_sauvegarde(dossier=None, garder=30):
     return cible
 
 
+def verifier_sauvegarde(cible):
+    """Vérifie une copie de sécurité SANS rien modifier : le zip est lisible, la base copiée est intacte
+    (PRAGMA integrity_check) et contient autant de lignes que la vraie base, table par table, et tous
+    les fichiers envoyés sont présents. Renvoie la liste des problèmes (vide = copie bonne)."""
+    problemes = []
+    cible = Path(cible)
+    base = Path(settings.DATABASES["default"]["NAME"])
+    copie = cible.parent / f".verif-{cible.stem}.sqlite3"
+    try:
+        with zipfile.ZipFile(cible) as z:
+            abime = z.testzip()
+            if abime:
+                return [f"fichier abîmé dans le zip : {abime}"]
+            noms = set(z.namelist())
+            copie.write_bytes(z.read("db.sqlite3"))
+        media = Path(settings.MEDIA_ROOT)
+        if media.exists():
+            manquants = [f for f in media.rglob("*") if f.is_file()
+                         and str(Path("media") / f.relative_to(media)) not in noms]
+            if manquants:
+                problemes.append(f"{len(manquants)} fichier(s) envoyé(s) absent(s) de la copie")
+        dst = sqlite3.connect(f"file:{copie}?mode=ro", uri=True)
+        src = sqlite3.connect(f"file:{base}?mode=ro", uri=True)
+        try:
+            etat = dst.execute("PRAGMA integrity_check").fetchone()[0]
+            if etat != "ok":
+                problemes.append(f"base copiée abîmée : {etat}")
+            tables = [t for (t,) in src.execute("SELECT name FROM sqlite_master WHERE type='table'")]
+            for t in tables:
+                n_src = src.execute(f'SELECT COUNT(*) FROM "{t}"').fetchone()[0]
+                n_dst = dst.execute(f'SELECT COUNT(*) FROM "{t}"').fetchone()[0]
+                # La vraie base peut avoir reçu une ligne de plus entre-temps (fiche envoyée, connexion).
+                if n_dst > n_src or n_src - n_dst > 5:
+                    problemes.append(f"table {t} : {n_dst} lignes copiées pour {n_src}")
+        finally:
+            dst.close()
+            src.close()
+    except (OSError, KeyError, zipfile.BadZipFile, sqlite3.Error) as e:
+        problemes.append(f"copie illisible : {e}")
+    finally:
+        copie.unlink(missing_ok=True)
+    return problemes
+
+
 def derniere_sauvegarde():
     copies = sorted(dossier_sauvegardes().glob("suivi-*.zip"))
     return copies[-1] if copies else None
