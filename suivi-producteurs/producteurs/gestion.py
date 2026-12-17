@@ -223,3 +223,20 @@ def sauvegarde(request):
     from .sauvegarde import faire_sauvegarde
     cible = faire_sauvegarde()
     return FileResponse(open(cible, "rb"), as_attachment=True, filename=cible.name)
+
+
+# ---------------------------------------------------------------- fichiers envoyés (media)
+
+def fichier_envoye(request, path):
+    """Sert les fichiers envoyés. Le logo reste public (il s'affiche sur la page de connexion) ;
+    les pièces justificatives de la caisse sont réservées à l'équipe connectée (comme la page Caisse)."""
+    from django.conf import settings
+    from django.http import Http404
+    from django.views.static import serve
+
+    if not path.startswith("logo/"):
+        if not request.user.is_authenticated:
+            return redirect_to_login(request.get_full_path())
+        if not request.user.is_staff:
+            raise Http404
+    return serve(request, path, document_root=settings.MEDIA_ROOT)

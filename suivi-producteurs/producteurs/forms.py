@@ -5,8 +5,9 @@ from django.contrib.auth.forms import AuthenticationForm
 from django.db import transaction
 from django.forms import inlineformset_factory
 
-from .models import (CategorieCaisse, Depense, Fiche, OperationCaisse, Pret, Producteur, Produit, Responsable,
-                     Secteur, Vente)
+from .fichiers import verifier_fichier
+from .models import (CategorieCaisse, Depense, Fiche, OperationCaisse, Parametres, Pret, Producteur, Produit,
+                     Responsable, Secteur, Vente)
 
 
 def normaliser_telephone(valeur):
@@ -306,3 +307,24 @@ class OperationCaisseForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["categorie"].grouper()
+
+    def clean_piece(self):
+        return verifier_fichier(self.cleaned_data.get("piece"), ["pdf", "png", "jpg", "jpeg", "webp"])
+
+
+class ParametresAdminForm(forms.ModelForm):
+    class Meta:
+        model = Parametres
+        fields = "__all__"
+
+    def clean_logo(self):
+        return verifier_fichier(self.cleaned_data.get("logo"), ["png", "jpg", "jpeg", "webp", "svg"])
+
+
+class OperationCaisseAdminForm(forms.ModelForm):
+    class Meta:
+        model = OperationCaisse
+        fields = "__all__"
+
+    def clean_piece(self):
+        return verifier_fichier(self.cleaned_data.get("piece"), ["pdf", "png", "jpg", "jpeg", "webp"])

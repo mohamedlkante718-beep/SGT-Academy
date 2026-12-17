@@ -47,5 +47,6 @@ urlpatterns = [
 # « Static files » de l'hébergeur n'est pas fait (sinon c'est l'hébergeur qui les sert, plus vite).
 urlpatterns += [
     re_path(r"^static/(?P<path>.*)$", serve, {"document_root": settings.STATIC_ROOT}),
-    re_path(r"^media/(?P<path>.*)$", lambda request, path: serve(request, path, document_root=settings.MEDIA_ROOT)),
+    # Fichiers envoyés : logo public, pièces justificatives réservées à l'équipe (voir gestion.fichier_envoye).
+    re_path(r"^media/(?P<path>.*)$", gestion.fichier_envoye, name="fichier_envoye"),
 ]

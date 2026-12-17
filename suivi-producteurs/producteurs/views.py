@@ -258,7 +258,9 @@ def _saisie(request, producteur, semaine, admin=False):
         "semaine_precedente": semaine - timedelta(days=7),
         "semaine_suivante": semaine + timedelta(days=7) if semaine < debut_semaine() else None,
         "admin": admin,
-        "retour": request.GET.get("retour") or request.POST.get("retour") or "",
+        # Seule valeur acceptée : « semaines » (retour à la liste des semaines). Toute autre valeur
+        # tapée dans l'adresse est ignorée et n'est jamais recopiée dans la page.
+        "retour": "semaines" if "semaines" in (request.GET.get("retour"), request.POST.get("retour")) else "",
     })
 
 

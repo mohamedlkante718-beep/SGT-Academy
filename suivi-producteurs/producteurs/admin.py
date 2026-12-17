@@ -2,7 +2,8 @@ from django.conf import settings
 from django.contrib import admin
 from django.db import transaction
 
-from .forms import ProducteurAdminForm, ResponsableAdminForm, lier_compte
+from .forms import (OperationCaisseAdminForm, ParametresAdminForm, ProducteurAdminForm, ResponsableAdminForm,
+                    lier_compte)
 from .models import (CategorieCaisse, Depense, Fiche, LigneEffectif, LigneValeur, OperationCaisse, Parametres, Pret,
                      PaiementMensuel, Producteur, Produit, Responsable, Secteur, TentativeConnexion, Vente)
 
@@ -48,6 +49,8 @@ class TentativeConnexionAdmin(admin.ModelAdmin):
 @admin.register(Parametres)
 class ParametresAdmin(admin.ModelAdmin):
     """Une seule ligne : on ajoute le logo, puis on le remplace ou on l'efface."""
+
+    form = ParametresAdminForm
 
     def has_add_permission(self, request):
         return not Parametres.objects.exists()
@@ -98,6 +101,7 @@ class CategorieCaisseAdmin(admin.ModelAdmin):
 
 @admin.register(OperationCaisse)
 class OperationCaisseAdmin(admin.ModelAdmin):
+    form = OperationCaisseAdminForm
     list_display = ["date", "categorie", "libelle", "montant", "tiers", "mode_paiement", "saisie_par"]
     list_filter = ["categorie__sens", "categorie", "mode_paiement"]
     date_hierarchy = "date"
