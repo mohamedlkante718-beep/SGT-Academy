@@ -44,3 +44,9 @@ table.compact { border: 1px solid var(--line); border-radius: 6px; font-size: .8
 .logo-rapport { height: 64px; width: auto; max-width: 140px; object-fit: contain; }
 .entete-titre { flex: 1; min-width: 0; }
 @media print { .page h2, .page h3 { break-after: avoid; } }
+
+/* État de paiement imprimable (styles auparavant écrits dans la page). */
+.etat-paiement .signature { width: 30%; }
+.etat-paiement tbody td { height: 34px; }
+.etat-paiement .visas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 28px; }
+.etat-paiement .visas div { border: 1px solid var(--line); border-radius: 8px; padding: 10px; min-height: 90px; }

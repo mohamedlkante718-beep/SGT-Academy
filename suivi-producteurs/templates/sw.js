@@ -2,9 +2,10 @@
    - fichiers de style et scripts : gardés sur le téléphone ;
    - pages du producteur (accueil et fiches) : réseau d'abord, sinon la dernière version gardée ;
    - l'envoi d'une fiche sans réseau est mis en attente par static/js/hors_ligne.js. */
-const STATIQUE = "ciaf-statique-v6";
+const STATIQUE = "ciaf-statique-v7";
 const PAGES = "ciaf-pages-v1";  // garder le même nom : les pages déjà gardées restent disponibles
-const A_GARDER = ["/static/css/app.css", "/static/js/saisie.js", "/static/js/hors_ligne.js", "/static/js/installer.js"];
+const A_GARDER = ["/static/css/app.css", "/static/css/polices.css", "/static/js/app.js", "/static/js/saisie.js",
+                  "/static/js/hors_ligne.js", "/static/js/installer.js"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(STATIQUE).then((c) => c.addAll(A_GARDER)).catch(() => {}));
@@ -31,12 +32,13 @@ function delai(ms) {
 
 const PAGE_HORS_LIGNE = `<!doctype html><html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>Pas de réseau</title>
-<link rel="stylesheet" href="/static/css/app.css"></head><body class="mobile"><main><div class="wrap">
+<link rel="stylesheet" href="/static/css/polices.css"><link rel="stylesheet" href="/static/css/app.css"></head><body class="mobile"><main><div class="wrap">
 <div class="card connexion"><h1>Pas de réseau</h1>
 <p>Le téléphone n'arrive pas à joindre le serveur, et cette page n'a pas encore été gardée sur le téléphone.</p>
 <p class="muted">Rapprochez-vous d'un endroit avec du réseau puis touchez « Réessayer ». La première ouverture de l'application doit toujours se faire avec du réseau ; ensuite, l'accueil et la fiche de la semaine marchent sans réseau.</p>
-<button class="btn primary big" type="button" onclick="location.reload()">Réessayer</button>
-<a class="btn big" href="/">Retour à l'accueil</a></div></div></main></body></html>`;
+<button class="btn primary big" type="button" data-recharger>Réessayer</button>
+<a class="btn big" href="/">Retour à l'accueil</a></div></div></main>
+<script src="/static/js/app.js"></script></body></html>`;
 
 self.addEventListener("fetch", (e) => {
   const req = e.request;

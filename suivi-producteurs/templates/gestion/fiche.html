@@ -9,11 +9,11 @@
     <h1>{{ producteur.nom }} {% for s in producteur.secteurs %}<span class="tag">{{ s.nom }}</span> {% endfor %}</h1>
     <form method="get" class="row">
       <div class="field"><label for="p">Producteur</label>
-        <select id="p" onchange="location.href='{% url 'fiche_producteur' 0 %}'.replace('/0/', '/' + this.value + '/')">
+        <select id="p" data-aller="{% url 'fiche_producteur' 0 %}">
           {% for x in tous %}<option value="{{ x.pk }}" {% if x.pk == producteur.pk %}selected{% endif %}>{{ x.nom }}</option>{% endfor %}
         </select></div>
       {% if semaines %}<div class="field"><label for="semaine">Semaine</label>
-        <select id="semaine" name="semaine" onchange="this.form.submit()">
+        <select id="semaine" name="semaine" data-envoi-auto>
           {% for s, f in semaines %}<option value="{{ s|date:'Y-m-d' }}" {% if s == semaine %}selected{% endif %}>du {{ s|date:"j M" }} au {{ f|date:"j M Y" }}</option>{% endfor %}
         </select></div>{% endif %}
       {% if fiche and est_admin %}<a class="btn primary" href="{{ finances_url }}">Saisir dépenses et ventes</a>{% endif %}

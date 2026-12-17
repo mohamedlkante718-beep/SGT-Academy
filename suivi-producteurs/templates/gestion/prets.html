@@ -8,7 +8,7 @@
     <div class="kpi"><span class="label">Total prêté</span><span class="val">{{ tot.capital|default:0|nombre }} <small>F CFA</small></span><span class="muted small">{{ tot.nb|default:0 }} prêt{{ tot.nb|pluralize }}</span></div>
     <div class="kpi"><span class="label">Intérêts attendus</span><span class="val">{{ tot.interets|default:0|nombre }} <small>F CFA</small></span><span class="muted small">À rembourser au total : {{ tot.du|default:0|nombre }} F</span></div>
     <div class="kpi"><span class="label">Déjà remboursé</span><span class="val pos">{{ tot.rembourse|default:0|nombre }} <small>F CFA</small></span>
-      <div class="jauge" title="{{ tot.pct_rembourse }} % remboursé"><span style="width: {{ tot.pct_rembourse|stringformat:'s'|cut:',' }}%"></span></div>
+      <div class="jauge" title="{{ tot.pct_rembourse }} % remboursé"><span data-pct="{{ tot.pct_rembourse|stringformat:'s'|cut:',' }}"></span></div>
       <span class="muted small"><b>{{ tot.pct_rembourse|default:0 }} %</b> remboursé · <b>{{ tot.pct_non_rembourse|default:0 }} %</b> non remboursé</span></div>
     <div class="kpi"><span class="label">Reste à rembourser</span><span class="val">{{ tot.reste|default:0|nombre }} <small>F CFA</small></span></div>
     <div class="kpi"><span class="label">En retard</span><span class="val {% if tot.retard %}neg{% endif %}">{{ tot.retard|default:0|nombre }} <small>F CFA</small></span><span class="muted small">{{ tot.nb_retard|default:0 }} prêt{{ tot.nb_retard|pluralize }} dont l'échéance est dépassée</span></div>
@@ -72,7 +72,7 @@
         <td class="num">{{ p.montant|nombre }}</td>
         <td class="num">{{ p.taux_interet|floatformat:"-2" }} %</td>
         <td class="num">{{ p.total_du|nombre }}</td>
-        <td class="num pos">{{ l.rembourse|nombre }}<div class="jauge petite" title="{{ l.pct }} %"><span style="width: {{ l.pct|stringformat:'s' }}%"></span></div><span class="muted small">{{ l.pct }} %</span></td>
+        <td class="num pos">{{ l.rembourse|nombre }}<div class="jauge petite" title="{{ l.pct }} %"><span data-pct="{{ l.pct|stringformat:'s' }}"></span></div><span class="muted small">{{ l.pct }} %</span></td>
         <td class="num">{{ l.reste|nombre }}</td>
         <td>{{ p.date|date:"d/m/Y" }}</td>
         <td>{{ p.echeance|date:"d/m/Y"|default:"—" }}</td>
@@ -102,33 +102,4 @@
   </table></div>
 </section>
 {% endblock %}
-{% block scripts %}
-<script>
-/* Accorder un prêt : trouver un nom en le tapant, compter les personnes cochées et le total prêté. */
-(function () {
-  var zone = document.getElementById("choix-producteurs");
-  if (!zone) return;
-  var filtre = document.getElementById("filtre-producteurs"), cases = zone.querySelectorAll(".case-prod");
-  var montant = document.getElementById("id_pret-montant"), total = document.getElementById("total-prets");
-  function sansAccents(t) { return t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
-  function compter() {
-    var n = zone.querySelectorAll("input:checked").length, m = parseInt((montant.value || "").replace(/\s/g, ""), 10) || 0;
-    document.getElementById("nb-coches").textContent = n;
-    cases.forEach(function (c) { c.classList.toggle("cochee", c.querySelector("input").checked); });
-    total.hidden = !(n > 1 && m);
-    total.innerHTML = "<b>" + n + " prêts</b> de " + m.toLocaleString("fr-FR") + " F : total prêté <b>" + (n * m).toLocaleString("fr-FR") + " F</b>.";
-  }
-  filtre.addEventListener("input", function () {
-    var q = sansAccents(filtre.value.trim());
-    cases.forEach(function (c) { c.hidden = q && sansAccents(c.textContent).indexOf(q) < 0; });
-  });
-  filtre.addEventListener("keydown", function (e) { if (e.key === "Enter") e.preventDefault(); });
-  document.getElementById("tout-decocher").addEventListener("click", function (e) {
-    e.preventDefault(); zone.querySelectorAll("input:checked").forEach(function (i) { i.checked = false; }); compter();
-  });
-  zone.addEventListener("change", compter);
-  montant.addEventListener("input", compter);
-  compter();
-})();
-</script>
-{% endblock %}
+

@@ -6,7 +6,7 @@
   <h1>Paiement mensuel des producteurs</h1>
   <ol class="etapes"><li>1. Le comptable choisit les producteurs et les montants</li><li>2. Le promoteur valide (ou refuse)</li><li>3. Le comptable paie : sortie de caisse</li></ol>
   {% if peut_preparer %}
-  <form method="post" class="row" style="align-items:flex-end">
+  <form method="post" class="row aligne-bas">
     {% csrf_token %}
     <div class="field"><label for="mois">Mois à préparer</label>
       <select id="mois" name="mois">{% for m in mois_choix %}<option value="{{ m.valeur }}" {% if forloop.counter == 2 %}selected{% endif %}>{{ m.nom }}</option>{% endfor %}</select></div>

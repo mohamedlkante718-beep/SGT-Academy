@@ -1,12 +1,12 @@
 {% load suivi %}
 <form method="get" class="row annees">
   <label for="annee">Année</label>
-  <select id="annee" name="annee" onchange="this.form.submit()">
+  <select id="annee" name="annee" data-envoi-auto>
     {% for a in annees %}<option value="{{ a|stringformat:"d" }}" {% if a == cal.annee %}selected{% endif %}>{{ a|stringformat:"d" }}</option>{% endfor %}
   </select>
   <noscript><button class="btn" type="submit">Afficher</button></noscript>
 </form>
-<div class="jauge" title="{{ cal.remplies }} semaines remplies sur {{ cal.total }}"><span style="width:{% widthratio cal.remplies cal.total|default:1 100 %}%"></span></div>
+<div class="jauge" title="{{ cal.remplies }} semaines remplies sur {{ cal.total }}"><span data-pct="{% widthratio cal.remplies cal.total|default:1 100 %}"></span></div>
 <p class="small"><b>{{ cal.remplies }}</b> semaine{{ cal.remplies|pluralize }} remplie{{ cal.remplies|pluralize }} sur {{ cal.total }} en {{ cal.annee|stringformat:"d" }}.</p>
 {% for m in cal.mois reversed %}
 <details class="card mois" {% if forloop.first or not m.complet %}open{% endif %}>

@@ -191,3 +191,6 @@ table.paie tr.non-coche td:not(.coche) { opacity: 0.55; }
 .btn.installer { font-size: .9rem; padding: 7px 12px; border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 .btn.installer[hidden] { display: none; }
 #aide-installation[hidden] { display: none; }
+
+/* Formulaire dont les champs s'alignent par le bas (auparavant style="align-items:flex-end"). */
+.row.aligne-bas { align-items: flex-end; }

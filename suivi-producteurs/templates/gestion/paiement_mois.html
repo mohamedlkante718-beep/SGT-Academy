@@ -29,7 +29,7 @@
   {% csrf_token %}
   <p>Cochez les producteurs payés ce mois-ci et indiquez le montant. {% if repris %}<b>Producteurs et montants repris du dernier paiement :</b> vérifiez-les.{% endif %}
     Les colonnes en gris aident à décider (chiffres du mois déclarés par le producteur).</p>
-  <div class="tablebox"><table class="paie">
+  <div class="tablebox"><table class="paie"{% if modifiable %} data-modifiable{% endif %}>
     <thead><tr><th></th><th>Producteur</th><th class="num">Valeur fin du mois</th><th class="num">Ventes du mois</th><th class="num">Reste des prêts</th><th>Montant à payer (F)</th><th>Motif</th></tr></thead>
     <tbody>
     {% for l in lignes %}{% with p=l.producteur %}
@@ -101,24 +101,4 @@
 </section>
 {% endif %}
 {% endblock %}
-{% block scripts %}{% if modifiable %}
-<script>
-/* Total en direct, et la case se coche quand on tape un montant. */
-(function () {
-  function total() {
-    var t = 0, n = 0;
-    document.querySelectorAll("table.paie tbody tr").forEach(function (tr) {
-      var c = tr.querySelector("input[type=checkbox]"), m = tr.querySelector("[data-montant]");
-      tr.classList.toggle("non-coche", !c.checked);
-      if (c.checked) { n += 1; t += parseInt((m.value || "").replace(/\s/g, ""), 10) || 0; }
-    });
-    document.getElementById("total-paie").textContent = t.toLocaleString("fr-FR");
-    document.getElementById("nb-paie").textContent = n;
-  }
-  document.querySelectorAll("[data-montant]").forEach(function (m) {
-    m.addEventListener("input", function () { if (m.value) m.closest("tr").querySelector("input[type=checkbox]").checked = true; total(); });
-  });
-  document.querySelectorAll("table.paie input[type=checkbox]").forEach(function (c) { c.addEventListener("change", total); });
-  total();
-})();
-</script>{% endif %}{% endblock %}
+

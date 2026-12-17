@@ -18,11 +18,11 @@
     <h1>Situation de la semaine du {{ semaine|date:"j F" }} au {{ fin|date:"j F Y" }}</h1>
     <form method="get" class="row">
       <div class="field"><label for="semaine">Semaine</label>
-        <select id="semaine" name="semaine" onchange="this.form.submit()">
+        <select id="semaine" name="semaine" data-envoi-auto>
           {% for s, f in semaines %}<option value="{{ s|date:'Y-m-d' }}" {% if s == semaine %}selected{% endif %}>du {{ s|date:"j M" }} au {{ f|date:"j M Y" }}</option>{% endfor %}
         </select></div>
       <div class="field"><label for="secteur">Secteur</label>
-        <select id="secteur" name="secteur" onchange="this.form.submit()">
+        <select id="secteur" name="secteur" data-envoi-auto>
           <option value="">Tous les secteurs</option>
           {% for s in secteurs %}<option value="{{ s.pk }}" {% if s == secteur %}selected{% endif %}>{{ s.nom }}</option>{% endfor %}
         </select></div>

@@ -28,14 +28,4 @@
 </section>
 {% include "gestion/_rapport_contenu.html" %}
 {% endblock %}
-{% block scripts %}
-<script>
-/* Changer une date passe en « dates libres » ; choisir une période prédéfinie envoie le formulaire. */
-(function () {
-  var f = document.getElementById("filtres"), p = document.getElementById("periode");
-  ["debut", "fin"].forEach(function (id) { document.getElementById(id).addEventListener("change", function () { p.value = "libre"; }); });
-  p.addEventListener("change", function () { if (p.value !== "libre") f.submit(); });
-  document.getElementById("annee").addEventListener("change", function () { p.value = "annee"; f.submit(); });
-})();
-</script>
-{% endblock %}
+

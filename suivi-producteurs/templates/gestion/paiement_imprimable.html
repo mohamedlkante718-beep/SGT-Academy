@@ -4,15 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>État de paiement {{ sigle }} — {{ titre }}</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Source+Sans+3:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="{% static 'css/polices.css' %}">
 <link rel="stylesheet" href="{% static 'css/app.css' %}">
 <link rel="stylesheet" href="{% static 'css/impression.css' %}">
-<style>.signature { width: 30%; } tbody td { height: 34px; } .visas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 28px; } .visas div { border: 1px solid var(--line); border-radius: 8px; padding: 10px; min-height: 90px; }</style>
 </head>
-<body class="imprimable">
+<body class="imprimable etat-paiement">
 <div class="barre-impression">
   <a class="btn" href="{{ retour }}">‹ Retour</a>
-  <button class="btn primary" type="button" onclick="window.print()">Imprimer ou enregistrer en PDF</button>
+  <button class="btn primary" type="button" data-imprimer>Imprimer ou enregistrer en PDF</button>
 </div>
 <main class="page">
   <header class="entete-rapport">
@@ -35,5 +34,6 @@
     <div><b>Payé par</b><br>{% if paiement.paye_par %}{{ paiement.paye_par.first_name|default:paiement.paye_par.username }} le {{ paiement.date_paiement|date:"d/m/Y" }}{% endif %}</div>
   </div>
 </main>
+<script src="{% static 'js/app.js' %}"></script>
 </body>
 </html>

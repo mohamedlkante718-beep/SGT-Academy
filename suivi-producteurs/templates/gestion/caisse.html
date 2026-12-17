@@ -24,14 +24,14 @@
   <section class="section">
     <h2>Sorties par catégorie</h2>
     <div class="tablebox"><table><tbody>
-      {% for l in b.sorties %}<tr><td>{{ l.categorie }}{% if l.pret %} <a class="small" href="{% url 'prets' %}">voir</a>{% endif %}</td><td><div class="jauge petite rouge"><span style="width: {{ l.pct|stringformat:'s' }}%"></span></div></td><td class="num">{{ l.pct }} %</td><td class="num">{{ l.montant|nombre }}</td></tr>
+      {% for l in b.sorties %}<tr><td>{{ l.categorie }}{% if l.pret %} <a class="small" href="{% url 'prets' %}">voir</a>{% endif %}</td><td><div class="jauge petite rouge"><span data-pct="{{ l.pct|stringformat:'s' }}"></span></div></td><td class="num">{{ l.pct }} %</td><td class="num">{{ l.montant|nombre }}</td></tr>
       {% empty %}<tr><td class="muted">Aucune sortie sur la période.</td></tr>{% endfor %}
     </tbody>{% if b.sorties %}<tfoot><tr><td>Total des sorties</td><td></td><td></td><td class="num">{{ b.total_sorties|nombre }}</td></tr></tfoot>{% endif %}</table></div>
   </section>
   <section class="section">
     <h2>Entrées par catégorie</h2>
     <div class="tablebox"><table><tbody>
-      {% for l in b.entrees %}<tr><td>{{ l.categorie }}</td><td><div class="jauge petite"><span style="width: {{ l.pct|stringformat:'s' }}%"></span></div></td><td class="num">{{ l.pct }} %</td><td class="num">{{ l.montant|nombre }}</td></tr>
+      {% for l in b.entrees %}<tr><td>{{ l.categorie }}</td><td><div class="jauge petite"><span data-pct="{{ l.pct|stringformat:'s' }}"></span></div></td><td class="num">{{ l.pct }} %</td><td class="num">{{ l.montant|nombre }}</td></tr>
       {% empty %}<tr><td class="muted">Aucune entrée sur la période.</td></tr>{% endfor %}
     </tbody>{% if b.entrees %}<tfoot><tr><td>Total des entrées</td><td></td><td></td><td class="num">{{ b.total_entrees|nombre }}</td></tr></tfoot>{% endif %}</table></div>
   </section>
@@ -65,12 +65,4 @@
   </table></div>
 </section>
 {% endblock %}
-{% block scripts %}
-<script>
-(function () {
-  var f = document.getElementById("filtres"), p = document.getElementById("periode");
-  ["debut", "fin"].forEach(function (id) { document.getElementById(id).addEventListener("change", function () { p.value = "libre"; }); });
-  p.addEventListener("change", function () { if (p.value !== "libre") f.submit(); });
-})();
-</script>
-{% endblock %}
+
