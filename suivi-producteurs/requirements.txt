@@ -1,2 +1,5 @@
-Django>=5.1,<5.3
-openpyxl>=3.1,<4
+# Versions fixées : la même version est installée partout (essais et serveur), et un retour en
+# arrière réinstalle exactement l'ancienne. Pour une correction de sécurité, changer le numéro ici.
+Django==5.2.20        # version longue durée (LTS), corrections de sécurité jusqu'en avril 2028
+openpyxl==3.1.5       # fichiers Excel
+whitenoise==6.12.0    # sert /static/ avec les en-têtes de sécurité (HSTS, nosniff)

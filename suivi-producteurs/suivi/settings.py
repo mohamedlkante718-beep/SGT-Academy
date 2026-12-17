@@ -28,6 +28,9 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    # Sert /static/ depuis l'application (et non plus directement par l'hébergeur), pour que ces
+    # fichiers reçoivent aussi les en-têtes de sécurité (HSTS, X-Content-Type-Options).
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -62,11 +65,15 @@ WSGI_APPLICATION = "suivi.wsgi.application"
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+        # DJANGO_DB_PATH permet de lancer l'application sur une base de test séparée (données inventées),
+        # sans jamais toucher à la vraie base. Par défaut : db.sqlite3, comme avant.
+        "NAME": os.environ.get("DJANGO_DB_PATH") or BASE_DIR / "db.sqlite3",
     }
 }
 
-AUTH_PASSWORD_VALIDATORS = []  # les producteurs se connectent avec un code PIN à 4-6 chiffres
+# Les producteurs et responsables se connectent avec un code PIN à 4-6 chiffres : pas de règle pour eux.
+# Les comptes de l'équipe (Statut équipe) doivent avoir un mot de passe solide (nouveaux mots de passe seulement).
+AUTH_PASSWORD_VALIDATORS = [{"NAME": "producteurs.securite.MotDePasseEquipe"}]
 
 LANGUAGE_CODE = "fr"
 TIME_ZONE = "Africa/Bamako"
@@ -81,7 +88,7 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 
 # Fichiers envoyés depuis l'administration (logo).
 MEDIA_URL = "/media/"
-MEDIA_ROOT = BASE_DIR / "media"
+MEDIA_ROOT = Path(os.environ.get("DJANGO_MEDIA_ROOT") or BASE_DIR / "media")
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
@@ -123,6 +130,14 @@ if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     # Le navigateur n'utilisera plus que HTTPS pour ce site pendant un an.
     SECURE_HSTS_SECONDS = 60 * 60 * 24 * 365
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+
+# WhiteNoise ajoute par défaut « Access-Control-Allow-Origin: * » aux fichiers de static/ : refusé,
+# aucun autre site n'a besoin de lire ces fichiers (alerte ZAP « Cross-Domain Misconfiguration »).
+WHITENOISE_ALLOW_ALL_ORIGINS = False
+
+# Politique de sécurité du contenu stricte (voir producteurs/securite.py). DJANGO_CSP_STRICTE=0 = ancienne.
+CSP_STRICTE = os.environ.get("DJANGO_CSP_STRICTE", "1") != "0"
 
 # Nom de la structure, affiché dans l'application, les rapports PDF et les fichiers Excel.
 ORGANISATION_SIGLE = "CIAF/CE"
