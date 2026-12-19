@@ -61,6 +61,12 @@
     <tfoot><tr><td>Total</td><td class="num">{% if precedente %}{{ precedente.total_valeurs|nombre }}{% else %}—{% endif %}</td><td class="num">{{ fiche.total_valeurs|nombre }}</td><td>{% pastille evo_total " F" %}</td></tr></tfoot>
   </table></div></section>
 </div>
+{% if especes_fiche %}
+<section class="section"><h2>Foresterie — par espèce</h2><div class="tablebox"><table>
+  <thead><tr><th>Espèce</th>{% for c, libelle in champs_especes %}<th class="num">{{ libelle }}</th>{% endfor %}<th>Vivants : évolution</th></tr></thead>
+  <tbody>{% for l in especes_fiche %}<tr><td>{{ l.espece.nom }}</td>{% for v in l.valeurs %}<td class="num">{{ v|nombre }}</td>{% endfor %}<td>{% pastille l.evo %}</td></tr>{% endfor %}</tbody>
+</table></div></section>
+{% endif %}
 <section class="section"><h2>Observations du producteur</h2><p>{{ fiche.observations|default:"—"|linebreaksbr }}</p></section>
 
 <section class="section"><h2>A. Dépenses · {{ fiche.total_depenses|nombre }} F</h2>

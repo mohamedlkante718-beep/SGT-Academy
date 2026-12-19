@@ -1,0 +1,35 @@
+{% load suivi %}{# Foresterie : chiffres par espèce. Les champs s'appellent <préfixe>_<case>. #}
+<div class="card especes">
+  <h2>Foresterie — par espèce</h2>
+  <p class="muted small">« Plants vivants » et leur valeur : ce que vous avez aujourd'hui. Les autres cases : ce qui s'est passé cette semaine. Laissez vide ce que vous n'avez pas.</p>
+  {% for l in especes.lignes %}
+  <fieldset class="espece">
+    <legend>{{ l.espece.nom }}</legend>
+    {% include "mobile/_espece_cases.html" with ligne=l %}
+    {% if l.avant %}<p class="prec">Semaine d'avant : <b>{{ l.avant.vivants|nombre }}</b> vivants{% if l.avant.valeur_vivants is not None %}, {{ l.avant.valeur_vivants|nombre }} F{% endif %}</p>{% endif %}
+  </fieldset>
+  {% endfor %}
+  {% if not verrouillee %}
+  <div id="nouvelles-especes">
+  {% for l in especes.nouvelles %}
+  <fieldset class="espece nouvelle">
+    <legend>Nouvelle espèce</legend>
+    <div class="field"><label for="{{ l.prefixe }}_nom">Nom de l'espèce</label>
+      <input type="text" id="{{ l.prefixe }}_nom" name="{{ l.prefixe }}_nom" value="{{ l.nom }}" list="liste-especes" maxlength="80" autocomplete="off" placeholder="Ex. Néré, Karité, Moringa…">
+      {% with cle=l.prefixe|add:"_nom" %}{% if cle in especes.erreurs %}<span class="errorlist">{{ especes.erreurs|get:cle }}</span>{% endif %}{% endwith %}</div>
+    {% include "mobile/_espece_cases.html" with ligne=l %}
+  </fieldset>
+  {% endfor %}
+  </div>
+  <template id="modele-espece">
+  <fieldset class="espece nouvelle">
+    <legend>Nouvelle espèce</legend>
+    <div class="field"><label for="__p___nom">Nom de l'espèce</label>
+      <input type="text" id="__p___nom" name="__p___nom" list="liste-especes" maxlength="80" autocomplete="off" placeholder="Ex. Néré, Karité, Moringa…"></div>
+    {% include "mobile/_espece_cases.html" with ligne=None modele=True %}
+  </fieldset>
+  </template>
+  <button class="btn" type="button" id="ajouter-espece" data-suivant="{{ especes.nouvelles|length }}">+ Ajouter une espèce</button>
+  <datalist id="liste-especes">{% for n in noms_especes %}<option value="{{ n }}">{% endfor %}</datalist>
+  {% endif %}
+</div>

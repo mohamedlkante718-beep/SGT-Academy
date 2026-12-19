@@ -439,3 +439,68 @@ class LignePaiement(models.Model):
 
     def __str__(self):
         return f"{self.producteur} — {self.montant} F"
+
+
+# ---------------------------------------------------------------- foresterie : suivi par espèce
+
+def cle_espece(nom):
+    """Nom réduit pour reconnaître une même espèce écrite autrement (« Néré », « nere », « NÉRÉ »)."""
+    import unicodedata
+    sans = unicodedata.normalize("NFD", nom or "")
+    sans = "".join(c for c in sans if unicodedata.category(c) != "Mn")
+    return " ".join(sans.lower().split())
+
+
+class Espece(models.Model):
+    """Espèce d'arbre ou de plant (néré, karité, moringa…). La liste est commune : un nom ajouté par
+    un producteur est proposé aux autres quand ils tapent, mais ses chiffres restent les siens."""
+
+    nom = models.CharField(max_length=80)
+    cle = models.CharField(max_length=80, unique=True, editable=False)
+    actif = models.BooleanField(default=True, help_text="Décochez pour ne plus la proposer (les chiffres passés restent).")
+    cree_par = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                 editable=False, related_name="+")
+    cree_le = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["nom"]
+        verbose_name = "espèce (foresterie)"
+        verbose_name_plural = "espèces (foresterie)"
+
+    def save(self, *args, **kwargs):
+        self.nom = " ".join((self.nom or "").split())
+        self.cle = cle_espece(self.nom)
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.nom
+
+
+class LigneEspece(models.Model):
+    """Chiffres d'une espèce sur la fiche d'une semaine.
+    « Plants vivants » et leur valeur : ce que le producteur a AUJOURD'HUI.
+    Les autres cases : ce qui s'est passé PENDANT la semaine."""
+
+    CHAMPS = [("produits", "Plants produits"), ("vivants", "Plants vivants"), ("morts", "Plants morts"),
+              ("regarnis", "Regarnis"), ("reboises", "Reboisés"), ("vendus", "Vendus"),
+              ("valeur_vivants", "Valeur des plants vivants (F)"), ("montant_ventes", "Montant des ventes (F)")]
+
+    fiche = models.ForeignKey(Fiche, on_delete=models.CASCADE, related_name="especes")
+    espece = models.ForeignKey(Espece, on_delete=models.PROTECT, related_name="lignes", verbose_name="espèce")
+    produits = models.PositiveIntegerField("plants produits", null=True, blank=True)
+    vivants = models.PositiveIntegerField("plants vivants", null=True, blank=True)
+    morts = models.PositiveIntegerField("plants morts", null=True, blank=True)
+    regarnis = models.PositiveIntegerField("regarnis", null=True, blank=True)
+    reboises = models.PositiveIntegerField("reboisés", null=True, blank=True)
+    vendus = models.PositiveIntegerField("vendus", null=True, blank=True)
+    valeur_vivants = models.PositiveIntegerField("valeur des plants vivants (F CFA)", null=True, blank=True)
+    montant_ventes = models.PositiveIntegerField("montant des ventes (F CFA)", null=True, blank=True)
+
+    class Meta:
+        ordering = ["espece__nom"]
+        verbose_name = "espèce de la fiche"
+        verbose_name_plural = "espèces de la fiche"
+        constraints = [models.UniqueConstraint(fields=["fiche", "espece"], name="une_espece_par_fiche")]
+
+    def __str__(self):
+        return f"{self.espece} — {self.fiche}"

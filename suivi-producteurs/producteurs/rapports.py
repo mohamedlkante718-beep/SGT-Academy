@@ -10,7 +10,9 @@ from collections import defaultdict
 from datetime import date, timedelta
 from io import BytesIO
 
-from .models import Depense, Fiche, Pret
+from .especes import CHAMPS as ESPECE_CHAMPS
+from .especes import bilan_especes
+from .models import Depense, Fiche, LigneEspece, Pret
 from .services import comparer_lignes, evolution
 
 PERIODES = [
@@ -58,7 +60,7 @@ def rapport_periode(debut, fin, producteurs):
     producteurs = list(producteurs.select_related("responsable"))
     fiches = (Fiche.objects.filter(producteur__in=producteurs, semaine__gte=debut, semaine__lte=fin)
               .select_related("producteur")
-              .prefetch_related("effectifs__produit", "valeurs__produit", "depenses", "ventes")
+              .prefetch_related("effectifs__produit", "valeurs__produit", "depenses", "ventes", "especes__espece")
               .order_by("semaine"))
     par_producteur = defaultdict(list)
     for f in fiches:
@@ -160,6 +162,7 @@ def rapport_periode(debut, fin, producteurs):
         "depenses_par_categorie": sorted(depenses_cat.items()),
         "nb_producteurs": len(producteurs),
         "nb_avec_fiche": sum(1 for l in lignes if l["nb"]),
+        "foresterie": bilan_especes(fiches),
     }
 
 
@@ -477,6 +480,35 @@ def classeur_excel(r, genere_par="", sigle="CIAF/CE", organisation=""):
         ws.freeze_panes = "B6"
 
     # --- Bilan financier
+    # --- Foresterie : suivi par espèce
+    fo = r.get("foresterie")
+    if fo:
+        ws = wb.create_sheet("Foresterie par espèce")
+        bandeau(ws, f"{sigle} · Foresterie — suivi par espèce ({r['titre']})")
+        libelles = [lib for _, lib in LigneEspece.CHAMPS]
+        entete(ws, 5, ["Espèce", "Producteurs"] + libelles)
+        for e in fo["especes"]:
+            ws.append([e["nom"], e["nb_producteurs"]] + [e[c] for c in ESPECE_CHAMPS])
+        t = 6 + len(fo["especes"])
+        ws.append(["Total", ""] + [fo["total"][c] for c in ESPECE_CHAMPS])
+        for cell in ws[t]:
+            cell.font = gras
+        d = t + 3
+        ws.cell(d - 1, 1, "Détail par producteur").font = gras
+        entete(ws, d, ["Producteur", "Espèce"] + libelles)
+        for x in fo["detail"]:
+            ws.append([x["producteur"], x["espece"]] + [x[c] for c in ESPECE_CHAMPS])
+        for ligne in ws.iter_rows(min_row=6, max_row=ws.max_row, min_col=1, max_col=2 + len(libelles)):
+            for cell in ligne:
+                if cell.value is not None:
+                    cell.border = bord
+                    if cell.column > 2:
+                        cell.number_format = nombre
+        ws.cell(ws.max_row + 2, 1, "Plants vivants et leur valeur : dernier chiffre connu de chaque producteur. "
+                "Autres colonnes : total des semaines de la période.").font = Font(italic=True, color="5D6B60")
+        largeurs(ws, [26, 14] + [15] * len(libelles))
+        ws.freeze_panes = "A6"
+
     ws = wb.create_sheet("Bilan financier")
     bandeau(ws, f"{sigle} · Suivi des producteurs — Bilan financier")
     entete(ws, 5, ["Rubrique", "Montant (F CFA)"])

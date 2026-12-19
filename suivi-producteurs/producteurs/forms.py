@@ -6,8 +6,8 @@ from django.db import transaction
 from django.forms import inlineformset_factory
 
 from .fichiers import verifier_fichier
-from .models import (CategorieCaisse, Depense, Fiche, OperationCaisse, Parametres, Pret, Producteur, Produit,
-                     Responsable, Secteur, Vente)
+from .models import (CategorieCaisse, Depense, Espece, Fiche, OperationCaisse, Parametres, Pret, Producteur, Produit,
+                     Responsable, Secteur, Vente, cle_espece)
 
 
 def normaliser_telephone(valeur):
@@ -328,3 +328,16 @@ class OperationCaisseAdminForm(forms.ModelForm):
 
     def clean_piece(self):
         return verifier_fichier(self.cleaned_data.get("piece"), ["pdf", "png", "jpg", "jpeg", "webp"])
+
+
+class EspeceAdminForm(forms.ModelForm):
+    class Meta:
+        model = Espece
+        fields = ["nom", "actif"]
+
+    def clean_nom(self):
+        nom = " ".join(self.cleaned_data["nom"].split())
+        double = Espece.objects.filter(cle=cle_espece(nom)).exclude(pk=self.instance.pk).first()
+        if double:
+            raise forms.ValidationError(f"Cette espèce existe déjà : « {double.nom} ».")
+        return nom

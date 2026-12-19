@@ -1,0 +1,13 @@
+{% load suivi %}<div class="cases-espece">
+{% for champ, libelle in champs_especes %}
+  {% if modele %}
+  <div class="field"><label for="__p___{{ champ }}">{{ libelle }}</label>
+    <input type="number" inputmode="numeric" min="0" step="1" id="__p___{{ champ }}" name="__p___{{ champ }}"></div>
+  {% else %}{% with nom=ligne.prefixe|add:"_"|add:champ %}
+  <div class="field"><label for="{{ nom }}">{{ libelle }}</label>
+    <input type="number" inputmode="numeric" min="0" step="1" id="{{ nom }}" name="{{ nom }}"
+           value="{% with brut=ligne.brut|get:champ %}{% if brut is not None %}{{ brut }}{% else %}{% with v=ligne.valeurs|get:champ %}{% if v is not None %}{{ v }}{% endif %}{% endwith %}{% endif %}{% endwith %}" {% if verrouillee %}disabled{% endif %}>
+    {% if nom in especes.erreurs %}<span class="errorlist">{{ especes.erreurs|get:nom }}</span>{% endif %}</div>
+  {% endwith %}{% endif %}
+{% endfor %}
+</div>

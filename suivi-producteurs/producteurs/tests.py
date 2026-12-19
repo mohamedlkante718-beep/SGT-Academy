@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
@@ -983,3 +983,131 @@ class DurcissementSecuriteTests(TestCase):
         cible = faire_sauvegarde(tempfile.mkdtemp(), garder=2)
         if cible is not None:  # base de test en mémoire : pas de fichier à copier
             self.assertEqual(verifier_sauvegarde(cible), [])
+
+
+class ForesterieParEspeceTests(TestCase):
+    """Foresterie : chiffres par espèce, espèces ajoutées par le producteur, rapports, Réglages."""
+
+    def setUp(self):
+        from .models import Secteur
+        self.foret = Secteur.objects.create(nom="Foresterie", ordre=5)
+        self.plants = Produit.objects.create(secteur=self.foret, nom="Pépinière générale")
+        self.moussa = creer_producteur("Moussa", "71000001", [self.plants])
+        self.awa = creer_producteur("Awa", "71000002", [self.plants])
+        self.eleveur = creer_producteur("Bakary", "71000003", [produit("Pintades")])
+        self.semaine = debut_semaine()
+
+    def envoyer(self, prod, donnees, semaine=None):
+        self.client.login(username=prod.telephone, password="1234")
+        url = reverse("saisie_semaine", args=[(semaine or self.semaine).isoformat()])
+        return self.client.post(url, donnees)
+
+    def test_bloc_visible_seulement_en_foresterie(self):
+        self.client.login(username="71000001", password="1234")
+        self.assertContains(self.client.get(reverse("saisie")), "Foresterie — par espèce")
+        self.client.login(username="71000003", password="1234")
+        self.assertNotContains(self.client.get(reverse("saisie")), "Foresterie — par espèce")
+
+    def test_ajouter_une_espece_et_ses_chiffres(self):
+        from .models import Espece, LigneEspece
+        r = self.envoyer(self.moussa, {"ne_0_nom": "Néré", "ne_0_produits": "300", "ne_0_vivants": "280",
+                                       "ne_0_morts": "20", "ne_0_vendus": "50", "ne_0_valeur_vivants": "140000",
+                                       "ne_0_montant_ventes": "25000"})
+        self.assertEqual(r.status_code, 302)
+        nere = Espece.objects.get()
+        self.assertEqual(nere.nom, "Néré")
+        l = LigneEspece.objects.get()
+        self.assertEqual((l.produits, l.vivants, l.morts, l.regarnis, l.vendus, l.montant_ventes),
+                         (300, 280, 20, None, 50, 25000))
+        # La semaine suivante, l'espèce est reproposée avec le rappel « semaine d'avant ».
+        self.client.login(username="71000001", password="1234")
+        page = self.client.get(reverse("saisie_semaine", args=[(self.semaine + timedelta(days=7)).isoformat()]))
+        self.assertContains(page, 'name="es_%d_vivants"' % nere.pk)
+        self.assertContains(page, "<b>280</b> vivants")
+
+    def test_meme_espece_ecrite_autrement_n_est_pas_dupliquee(self):
+        from .models import Espece, LigneEspece
+        self.envoyer(self.moussa, {"ne_0_nom": "Néré", "ne_0_vivants": "10"})
+        self.envoyer(self.awa, {"ne_0_nom": "  nere ", "ne_0_vivants": "5"})
+        self.assertEqual(Espece.objects.count(), 1)
+        self.assertEqual(LigneEspece.objects.filter(fiche__producteur=self.awa).get().espece.nom, "Néré")
+
+    def test_les_chiffres_d_un_producteur_ne_s_affichent_pas_chez_un_autre(self):
+        from .models import Espece
+        self.envoyer(self.moussa, {"ne_0_nom": "Karité", "ne_0_vivants": "77"})
+        karite = Espece.objects.get()
+        self.client.login(username="71000002", password="1234")
+        page = self.client.get(reverse("saisie"))
+        self.assertNotContains(page, 'name="es_%d_vivants"' % karite.pk)  # pas sur sa fiche
+        self.assertContains(page, '<option value="Karité">')               # seulement proposé dans la liste
+
+    def test_nombre_faux_ou_nom_manquant_refuse_sans_rien_enregistrer(self):
+        from .models import Fiche, LigneEspece
+        r = self.envoyer(self.moussa, {"ne_0_nom": "Néré", "ne_0_vivants": "douze"})
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "Nombre entier uniquement")
+        r = self.envoyer(self.moussa, {"ne_0_nom": "", "ne_0_vivants": "12"})
+        self.assertContains(r, "Écrivez le nom de l&#x27;espèce")
+        self.assertFalse(Fiche.objects.exists())
+        self.assertFalse(LigneEspece.objects.exists())
+
+    def test_vider_une_espece_la_retire_de_la_fiche(self):
+        from .models import Espece, LigneEspece
+        self.envoyer(self.moussa, {"ne_0_nom": "Néré", "ne_0_vivants": "10"})
+        pk = Espece.objects.get().pk
+        self.envoyer(self.moussa, {f"es_{pk}_vivants": ""})
+        self.assertFalse(LigneEspece.objects.exists())
+        self.assertTrue(Espece.objects.filter(pk=pk).exists())  # le nom reste dans la liste commune
+
+    def test_fiche_validee_verrouillee_pour_le_producteur(self):
+        from .models import Espece, Fiche, LigneEspece
+        self.envoyer(self.moussa, {"ne_0_nom": "Néré", "ne_0_vivants": "10"})
+        Fiche.objects.update(statut=Fiche.VALIDEE)
+        pk = Espece.objects.get().pk
+        self.envoyer(self.moussa, {f"es_{pk}_vivants": "999"})
+        self.assertEqual(LigneEspece.objects.get().vivants, 10)
+
+    def test_rapport_par_espece_et_excel(self):
+        from openpyxl import load_workbook
+        from io import BytesIO
+        s1, s2 = self.semaine - timedelta(days=14), self.semaine - timedelta(days=7)
+        self.envoyer(self.moussa, {"ne_0_nom": "Néré", "ne_0_produits": "100", "ne_0_vivants": "90",
+                                   "ne_0_vendus": "5", "ne_0_montant_ventes": "2500"}, s1)
+        self.envoyer(self.moussa, {"ne_0_nom": "Néré", "ne_0_produits": "20", "ne_0_vivants": "95",
+                                   "ne_0_vendus": "10", "ne_0_montant_ventes": "5000"}, s2)
+        self.envoyer(self.awa, {"ne_0_nom": "Néré", "ne_0_vivants": "40"}, s2)
+        get_user_model().objects.create_superuser("chef", password="secret-123")
+        self.client.login(username="chef", password="secret-123")
+        q = f"?periode=libre&debut={s1.isoformat()}&fin={self.semaine.isoformat()}"
+        r = self.client.get(reverse("rapport") + q)
+        nere = r.context["foresterie"]["especes"][0]
+        self.assertEqual((nere["produits"], nere["vivants"], nere["vendus"], nere["montant_ventes"], nere["nb_producteurs"]),
+                         (120, 95 + 40, 15, 7500, 2))  # vivants = dernier chiffre de chacun
+        self.assertContains(r, "Foresterie — suivi par espèce")
+        wb = load_workbook(BytesIO(self.client.get(reverse("rapport_excel") + q).content))
+        self.assertIn("Foresterie par espèce", wb.sheetnames)
+        page = self.client.get(reverse("fiche_producteur", args=[self.moussa.pk]) + f"?semaine={s2.isoformat()}")
+        self.assertContains(page, "Foresterie — par espèce")
+
+    def test_reglages_ajouter_une_espece_sans_doublon(self):
+        from .models import Espece
+        get_user_model().objects.create_superuser("chef", password="secret-123")
+        self.client.login(username="chef", password="secret-123")
+        r = self.client.post(reverse("admin:producteurs_espece_add"), {"nom": "Moringa", "actif": "on"})
+        self.assertEqual(r.status_code, 302)
+        r = self.client.post(reverse("admin:producteurs_espece_add"), {"nom": "MORINGA", "actif": "on"})
+        self.assertContains(r, "Cette espèce existe déjà")
+        self.assertEqual(Espece.objects.count(), 1)
+        self.client.login(username="71000001", password="1234")
+        self.assertContains(self.client.get(reverse("saisie")), '<option value="Moringa">')
+
+    def test_donnees_passees_restent_visibles_si_le_produit_est_retire(self):
+        from .models import Fiche
+        s = self.semaine - timedelta(days=7)
+        self.envoyer(self.moussa, {f"q_{self.plants.pk}": "500", f"v_{self.plants.pk}": "90000"}, s)
+        self.moussa.produits.clear()
+        self.client.login(username="71000001", password="1234")
+        page = self.client.get(reverse("saisie_semaine", args=[s.isoformat()]))
+        self.assertContains(page, "Pépinière générale")
+        self.assertContains(page, 'value="500"')
+        self.assertEqual(Fiche.objects.get().effectifs.get().quantite, 500)

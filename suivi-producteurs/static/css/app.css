@@ -194,3 +194,11 @@ table.paie tr.non-coche td:not(.coche) { opacity: 0.55; }
 
 /* Formulaire dont les champs s'alignent par le bas (auparavant style="align-items:flex-end"). */
 .row.aligne-bas { align-items: flex-end; }
+
+/* Foresterie : suivi par espèce */
+.especes fieldset.espece { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px 4px; margin: 0 0 12px; }
+.especes fieldset.espece legend { font-weight: 700; padding: 0 6px; }
+.especes fieldset.nouvelle { border-style: dashed; }
+.cases-espece { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 4px 12px; }
+.cases-espece .field input { width: 100%; }
+#ajouter-espece { margin-bottom: 4px; }

@@ -72,6 +72,23 @@
   <p class="muted small">Montants en F CFA. « Au début » : dernière fiche avant la période. « À la fin » : dernière fiche de la période. Dépenses et ventes : somme des fiches de la période.</p>
 </section>
 
+{% if foresterie %}
+<section class="section bloc-rapport">
+  <h2>Foresterie — suivi par espèce</h2>
+  <p class="muted small">Plants vivants et leur valeur : dernier chiffre connu de chaque producteur. Les autres colonnes additionnent les semaines de la période.</p>
+  <div class="tablebox"><table>
+    <thead><tr><th>Espèce</th><th class="num">Producteurs</th><th class="num">Produits</th><th class="num">Vivants</th><th class="num">Morts</th><th class="num">Regarnis</th><th class="num">Reboisés</th><th class="num">Vendus</th><th class="num">Valeur des vivants (F)</th><th class="num">Ventes (F)</th></tr></thead>
+    <tbody>{% for e in foresterie.especes %}<tr><td>{{ e.nom }}</td><td class="num">{{ e.nb_producteurs }}</td><td class="num">{{ e.produits|nombre }}</td><td class="num">{{ e.vivants|nombre }}</td><td class="num">{{ e.morts|nombre }}</td><td class="num">{{ e.regarnis|nombre }}</td><td class="num">{{ e.reboises|nombre }}</td><td class="num">{{ e.vendus|nombre }}</td><td class="num">{{ e.valeur_vivants|nombre }}</td><td class="num">{{ e.montant_ventes|nombre }}</td></tr>{% endfor %}</tbody>
+    {% with t=foresterie.total %}<tfoot><tr><td>Total</td><td></td><td class="num">{{ t.produits|nombre }}</td><td class="num">{{ t.vivants|nombre }}</td><td class="num">{{ t.morts|nombre }}</td><td class="num">{{ t.regarnis|nombre }}</td><td class="num">{{ t.reboises|nombre }}</td><td class="num">{{ t.vendus|nombre }}</td><td class="num">{{ t.valeur_vivants|nombre }}</td><td class="num">{{ t.montant_ventes|nombre }}</td></tr></tfoot>{% endwith %}
+  </table></div>
+  <h3>Détail par producteur</h3>
+  <div class="tablebox"><table>
+    <thead><tr><th>Producteur</th><th>Espèce</th><th class="num">Produits</th><th class="num">Vivants</th><th class="num">Morts</th><th class="num">Regarnis</th><th class="num">Reboisés</th><th class="num">Vendus</th><th class="num">Valeur des vivants (F)</th><th class="num">Ventes (F)</th></tr></thead>
+    <tbody>{% for x in foresterie.detail %}<tr><td>{{ x.producteur }}</td><td>{{ x.espece }}</td><td class="num">{{ x.produits|nombre }}</td><td class="num">{{ x.vivants|nombre }}</td><td class="num">{{ x.morts|nombre }}</td><td class="num">{{ x.regarnis|nombre }}</td><td class="num">{{ x.reboises|nombre }}</td><td class="num">{{ x.vendus|nombre }}</td><td class="num">{{ x.valeur_vivants|nombre }}</td><td class="num">{{ x.montant_ventes|nombre }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endif %}
+
 {% if depenses_par_categorie %}
 <section class="section bloc-rapport">
   <h2>Dépenses par catégorie</h2>

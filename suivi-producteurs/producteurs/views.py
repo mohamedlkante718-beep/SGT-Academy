@@ -17,8 +17,9 @@ from django.views.decorators.cache import never_cache
 
 from . import rapports
 from .caisse import bilan_centre, portefeuille_prets
+from .especes import SaisieEspeces, bilan_especes, noms_proposes
 from .forms import ConnexionForm, ValidationForm
-from .models import Fiche, LigneEffectif, LigneValeur, Producteur, Responsable, Secteur
+from .models import Fiche, LigneEffectif, LigneEspece, LigneValeur, Producteur, Responsable, Secteur
 from .services import (annees_disponibles, calendrier, cle, comparer_lignes, debut_semaine, evolution,
                        recapitulatif)
 
@@ -192,6 +193,11 @@ def _saisie(request, producteur, semaine, admin=False):
     pval = list(precedente.valeurs.all()) if precedente else []
 
     produits = list(producteur.produits_attribues())
+    # Données passées toujours visibles : un produit retiré au producteur reste affiché sur les fiches
+    # où il a déjà des chiffres.
+    for l in eff + val:
+        if l.produit_id and l.produit not in produits:
+            produits.append(l.produit)
     lignes, erreurs = [], {}
     for p in produits:
         le, lv, pe, pv = _ligne_de(eff, p), _ligne_de(val, p), _ligne_de(peff, p), _ligne_de(pval, p)
@@ -213,6 +219,10 @@ def _saisie(request, producteur, semaine, admin=False):
         ligne["erreur_q"], ligne["erreur_v"] = erreurs.get(f"q_{p.pk}"), erreurs.get(f"v_{p.pk}")
         lignes.append(ligne)
 
+    especes = SaisieEspeces(producteur, fiche, precedente,
+                            request.POST if request.method == "POST" and not verrouillee else None)
+    erreurs.update(especes.erreurs)
+
     if request.method == "POST" and not verrouillee and not erreurs:
         with transaction.atomic():
             if fiche is None:
@@ -233,6 +243,7 @@ def _saisie(request, producteur, semaine, admin=False):
                         ancienne.delete()
                     if l[champ] is not None:
                         modele.objects.create(fiche=fiche, produit=p, libelle=p.nom, **{attr: l[champ]})
+            especes.enregistrer(fiche, request.user)
         if admin:
             messages.success(request, f"Fiche de {producteur.nom}, semaine du {fiche.semaine:%d/%m/%Y}, enregistrée.")
             return redirect(f"{reverse('semaines_producteur', args=[producteur.pk])}?annee={fiche.semaine.year}")
@@ -241,7 +252,8 @@ def _saisie(request, producteur, semaine, admin=False):
             return redirect(f"{reverse('mes_semaines')}?annee={fiche.semaine.year}")
         return redirect("accueil")
     if erreurs:
-        messages.error(request, "Certaines cases contiennent autre chose qu'un nombre. Corrigez-les puis enregistrez.")
+        messages.error(request, "Certaines cases sont mal remplies (nombre entier, ou nom d'espèce manquant). "
+                                "Corrigez-les puis enregistrez.")
 
     groupes = {}
     for l in lignes:
@@ -258,6 +270,9 @@ def _saisie(request, producteur, semaine, admin=False):
         "semaine_precedente": semaine - timedelta(days=7),
         "semaine_suivante": semaine + timedelta(days=7) if semaine < debut_semaine() else None,
         "admin": admin,
+        "especes": especes,
+        "champs_especes": LigneEspece.CHAMPS,
+        "noms_especes": noms_proposes() if especes.actif and not verrouillee else [],
         # Seule valeur acceptée : « semaines » (retour à la liste des semaines). Toute autre valeur
         # tapée dans l'adresse est ignorée et n'est jamais recopiée dans la page.
         "retour": "semaines" if "semaines" in (request.GET.get("retour"), request.POST.get("retour")) else "",
@@ -388,8 +403,18 @@ def fiche_producteur(request, pk):
             "evo_total": evolution(precedente.total_valeurs if precedente else None, fiche.total_valeurs),
             "finances_url": reverse("finances", args=[fiche.pk]),
             "correction_url": reverse("admin:producteurs_fiche_change", args=[fiche.pk]),
+            "especes_fiche": _especes_fiche(fiche, precedente),
+            "champs_especes": LigneEspece.CHAMPS,
         })
     return render(request, "gestion/fiche.html", ctx)
+
+
+def _especes_fiche(fiche, precedente):
+    """Chiffres par espèce de la fiche, avec les plants vivants de la semaine d'avant."""
+    avant = {l.espece_id: l.vivants for l in (precedente.especes.all() if precedente else [])}
+    return [{"espece": l.espece, "valeurs": [getattr(l, c) for c, _ in LigneEspece.CHAMPS],
+             "vivants_avant": avant.get(l.espece_id), "evo": evolution(avant.get(l.espece_id), l.vivants)}
+            for l in fiche.especes.select_related("espece")]
 
 
 # ---------------------------------------------------------------- rapports par période

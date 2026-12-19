@@ -80,6 +80,24 @@
     compter();
   }
 
+  // Foresterie : « + Ajouter une espèce » ajoute un bloc vide (copie du modèle <template>).
+  var ajouter = document.getElementById("ajouter-espece"), modele = document.getElementById("modele-espece");
+  if (ajouter && modele) {
+    ajouter.addEventListener("click", function () {
+      var k = parseInt(ajouter.dataset.suivant, 10) || 0;
+      ajouter.dataset.suivant = k + 1;
+      var bloc = modele.content.cloneNode(true);
+      bloc.querySelectorAll("[id], [name], [for]").forEach(function (el) {
+        ["id", "name", "for"].forEach(function (a) {
+          if (el.hasAttribute(a)) el.setAttribute(a, el.getAttribute(a).replace("__p__", "ne_" + k));
+        });
+      });
+      var nom = bloc.querySelector("input[type=text]");
+      document.getElementById("nouvelles-especes").appendChild(bloc);
+      if (nom) nom.focus();
+    });
+  }
+
   // Paiement du mois : total en direct, et la case se coche quand on tape un montant.
   var paie = document.querySelector("table.paie[data-modifiable]");
   if (paie) {

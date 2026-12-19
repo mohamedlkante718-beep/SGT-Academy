@@ -61,6 +61,7 @@
     {% endfor %}
   </div>
   {% endfor %}
+  {% if especes.actif %}{% include "mobile/_especes.html" %}{% endif %}
   <div class="card">
     <h2>Observations</h2>
     <textarea name="observations" rows="3" placeholder="État des animaux ou des plants, naissances, maladies, mortalités…" {% if verrouillee %}disabled{% endif %}>{{ observations }}</textarea>

@@ -2,7 +2,7 @@
    - fichiers de style et scripts : gardés sur le téléphone ;
    - pages du producteur (accueil et fiches) : réseau d'abord, sinon la dernière version gardée ;
    - l'envoi d'une fiche sans réseau est mis en attente par static/js/hors_ligne.js. */
-const STATIQUE = "ciaf-statique-v7";
+const STATIQUE = "ciaf-statique-v8";
 const PAGES = "ciaf-pages-v1";  // garder le même nom : les pages déjà gardées restent disponibles
 const A_GARDER = ["/static/css/app.css", "/static/css/polices.css", "/static/js/app.js", "/static/js/saisie.js",
                   "/static/js/hors_ligne.js", "/static/js/installer.js"];

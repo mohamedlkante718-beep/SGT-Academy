@@ -2,10 +2,11 @@ from django.conf import settings
 from django.contrib import admin
 from django.db import transaction
 
-from .forms import (OperationCaisseAdminForm, ParametresAdminForm, ProducteurAdminForm, ResponsableAdminForm,
-                    lier_compte)
-from .models import (CategorieCaisse, Depense, Fiche, LigneEffectif, LigneValeur, OperationCaisse, Parametres, Pret,
-                     PaiementMensuel, Producteur, Produit, Responsable, Secteur, TentativeConnexion, Vente)
+from .forms import (EspeceAdminForm, OperationCaisseAdminForm, ParametresAdminForm, ProducteurAdminForm,
+                    ResponsableAdminForm, lier_compte)
+from .models import (CategorieCaisse, Depense, Espece, Fiche, LigneEffectif, LigneEspece, LigneValeur, OperationCaisse,
+                     PaiementMensuel, Parametres, Pret, Producteur, Produit, Responsable, Secteur, TentativeConnexion,
+                     Vente)
 
 admin.site.site_header = f"Suivi des producteurs — {settings.ORGANISATION_SIGLE}"
 admin.site.site_title = f"Suivi {settings.ORGANISATION_SIGLE}"
@@ -186,12 +187,43 @@ class VenteInline(admin.TabularInline):
     extra = 0
 
 
+class EspeceInline(admin.TabularInline):
+    model = LigneEspece
+    extra = 0
+    autocomplete_fields = ["espece"]
+
+
+@admin.register(Espece)
+class EspeceAdmin(admin.ModelAdmin):
+    """Liste commune des espèces de la foresterie. L'administrateur peut en ajouter, corriger un nom mal écrit
+    ou retirer une espèce de la liste proposée (les chiffres déjà saisis restent)."""
+
+    form = EspeceAdminForm
+    list_display = ["nom", "actif", "nb_producteurs", "cree_par", "cree_le"]
+    list_filter = ["actif"]
+    search_fields = ["nom"]
+    readonly_fields = ["cree_par", "cree_le"]
+
+    @admin.display(description="producteurs qui la suivent")
+    def nb_producteurs(self, obj):
+        return obj.lignes.values("fiche__producteur").distinct().count()
+
+    def save_model(self, request, obj, form, change):
+        if not obj.cree_par_id:
+            obj.cree_par = request.user
+        super().save_model(request, obj, form, change)
+
+    def has_delete_permission(self, request, obj=None):
+        # Une espèce déjà utilisée ne peut pas être supprimée (on la désactive) : les chiffres passés restent.
+        return super().has_delete_permission(request, obj) and (obj is None or not obj.lignes.exists())
+
+
 @admin.register(Fiche)
 class FicheAdmin(admin.ModelAdmin):
     list_display = ["producteur", "semaine", "statut", "valeur_totale", "depenses", "ventes", "modifie_le"]
     list_filter = ["statut", "semaine", "producteur__responsable", "producteur"]
     date_hierarchy = "semaine"
-    inlines = [EffectifInline, ValeurInline, DepenseInline, VenteInline]
+    inlines = [EffectifInline, ValeurInline, EspeceInline, DepenseInline, VenteInline]
     fields = ["producteur", "semaine", "observations", "statut", "commentaire", "valide_par", "valide_le",
               "saisie_par", "modifie_le"]
     readonly_fields = ["valide_par", "valide_le", "saisie_par", "modifie_le"]
